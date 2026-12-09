@@ -3,6 +3,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { HeroSection } from '@/components/home/HeroSection';
 import { FeaturedProducts } from '@/components/home/FeaturedProducts';
 import { BlackFriday } from '@/components/home/BlackFriday';
+import { LameZapada } from '@/components/home/LameZapada';
 import { BfInitialProvider } from '@/components/common/BfInitialProvider';
 import { getBlackFridayPhase, isBlackFridayActive } from '@/lib/promo/blackFriday';
 const AboutSection = dynamic(() => import('@/components/home/AboutSection').then((m) => m.AboutSection));
@@ -35,6 +36,8 @@ export default async function Home() {
         </BfInitialProvider>
         {/* AFIR (OferteCurente) expirat: componenta rămâne în cod, dar nu se mai randează. */}
         {bfPhase !== 'ended' && <BlackFriday phase={bfPhase} />}
+        {/* Lame de zăpadă (ticket #38): în același slot ca Black Friday, randat mereu. */}
+        <LameZapada />
         <AboutSection />
         <TestimonialsSection />
         <IntrebariFrecvente />
