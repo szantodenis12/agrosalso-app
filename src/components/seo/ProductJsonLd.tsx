@@ -16,10 +16,6 @@ export interface ProductJsonLdProps {
   pret?: number | string;
   moneda?: string;
   inStoc?: boolean;
-  /** Valabilitate (YYYY-MM-DD) pentru oferta de bază, când prețul e unul promoțional. */
-  valabilPanaLa?: string;
-  /** Variante promoționale separate (ex. GRUNT cu tăvălug), emise ca Offer suplimentar. */
-  variante?: { nume: string; pret: number; valabilPanaLa: string }[];
 }
 
 export default function ProductJsonLd({
@@ -32,8 +28,6 @@ export default function ProductJsonLd({
   pret,
   moneda = 'EUR',
   inStoc = true,
-  valabilPanaLa,
-  variante,
 }: ProductJsonLdProps) {
   const availability = inStoc
     ? 'https://schema.org/InStock'
@@ -45,18 +39,6 @@ export default function ProductJsonLd({
       '@type': 'Offer',
       price: String(pret),
       priceCurrency: moneda,
-      ...(valabilPanaLa ? { priceValidUntil: valabilPanaLa } : {}),
-      availability,
-      seller,
-    });
-  }
-  for (const v of variante ?? []) {
-    offers.push({
-      '@type': 'Offer',
-      name: v.nume,
-      price: String(v.pret),
-      priceCurrency: moneda,
-      priceValidUntil: v.valabilPanaLa,
       availability,
       seller,
     });

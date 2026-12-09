@@ -8,13 +8,12 @@ import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/lib/translations';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useBfListImage } from '@/hooks/useBlackFriday';
 import { useLocalePrice } from '@/hooks/useLocalePrice';
 
 export function ProductCard({ product, viewMode, priority = false, cssEntrance = false }: { product: any, viewMode: 'grid' | 'list', priority?: boolean, cssEntrance?: boolean }) {
   const { lang } = useLanguage();
   const { translatedData, isTranslating } = useTranslation(product);
-  const img = useBfListImage(product.slug, product.mainImage || 'https://picsum.photos/seed/placeholder/800/600');
+  const imgSrc = product.mainImage || 'https://picsum.photos/seed/placeholder/800/600';
   const priceText = useLocalePrice(Number(product.price) || 0);
 
   return (
@@ -35,13 +34,10 @@ export function ProductCard({ product, viewMode, priority = false, cssEntrance =
         <div className={cn(
           "relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem]",
           "bg-neutral-100",
-          // Coperta BF e pătrată (panoul cu prețul e în partea de jos): cadru pătrat, ca să nu fie decupată.
-          img.isCover
-            ? (viewMode === 'list' ? "w-full md:w-[300px] aspect-square shrink-0" : "aspect-square mb-5 md:mb-8")
-            : (viewMode === 'list' ? "w-full md:w-[400px] aspect-[16/10] md:h-[300px] shrink-0" : "aspect-[16/10] md:aspect-[4/3] mb-5 md:mb-8")
+          viewMode === 'list' ? "w-full md:w-[400px] aspect-[16/10] md:h-[300px] shrink-0" : "aspect-[16/10] md:aspect-[4/3] mb-5 md:mb-8"
         )}>
           <Image 
-            src={img.src} 
+            src={imgSrc} 
             alt={product.name} 
             fill 
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

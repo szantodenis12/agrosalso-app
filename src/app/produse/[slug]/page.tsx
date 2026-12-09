@@ -3,7 +3,7 @@ import { getAllProductSlugs, getFullProductBySlug, getRelatedProducts } from '@/
 import ProductView from './ProductView';
 
 // ISR: produsul (si "Produse similare") se randeaza pe server, deci H1, descrierea si
-// linkurile sunt in HTML. Black Friday se evalueaza in continuare pe client (hook-uri).
+// linkurile sunt in HTML.
 export const revalidate = 300;
 // Slug-urile necunoscute (produse noi) se genereaza la prima cerere si apoi se cacheaza.
 export const dynamicParams = true;

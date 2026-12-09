@@ -58,8 +58,6 @@ export interface ProdusMeta {
   slug: string;
   /** Prețul afișat pe site, cu moneda — ex. „4.000 EUR". Lipsă = fără preț în description. */
   pret?: string;
-  /** true = prețul e cel de Black Friday (descrierea își păstrează formularea proprie). */
-  bf?: boolean;
   /** Imaginea principală a produsului, pentru openGraph.images. */
   imagine?: string;
 }
@@ -99,11 +97,9 @@ export function productTitle(p: Pick<ProdusMeta, 'nume' | 'categorie' | 'produca
 export function productMetadata(p: ProdusMeta): Metadata {
   const cat = usefulCategory(p.categorie);
   const what = cat ? `${cat.toLowerCase()} de la ${p.producator}` : `utilaj agricol de la ${p.producator}`;
-  const description = p.bf
-    ? `${p.nume}, ${what}.${p.pret ? ` Preț ${p.pret},` : ''} specificații complete și disponibilitate pe pagină.`
-    : p.pret
-      ? `Preț de la ${p.pret}: ${p.nume}, ${what}. Specificații complete și disponibilitate pe pagină.`
-      : `${p.nume}, ${what}. Specificații complete și disponibilitate pe pagină.`;
+  const description = p.pret
+    ? `Preț de la ${p.pret}: ${p.nume}, ${what}. Specificații complete și disponibilitate pe pagină.`
+    : `${p.nume}, ${what}. Specificații complete și disponibilitate pe pagină.`;
   const title = productTitle(p);
   const canonical = `/produse/${p.slug}`;
 

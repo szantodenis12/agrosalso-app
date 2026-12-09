@@ -21,9 +21,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/lib/translations';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useBlackFridayActive } from '@/hooks/useBlackFriday';
-import { getBfProductBySlug, formatEuro, formatBfEndDate } from '@/lib/promo/blackFriday';
-import { BF_I18N } from '@/components/home/blackFridayContent';
 import { TBIInstallmentsBanner } from '@/components/common/TBIInstallmentsBanner';
 import { useLocalePrice } from '@/hooks/useLocalePrice';
 import { ProductCard } from '@/components/produse/ProductCard';
@@ -62,10 +59,6 @@ export default function ProductView({ product, relatedProducts = [] }: { product
   const [selectedGalleryImage, setSelectedGalleryImage] = useState<string | null>(null);
   const db = useFirestore();
   const { lang } = useLanguage();
-  const bfActive = useBlackFridayActive();
-  const bf = bfActive ? getBfProductBySlug(slug) : undefined;
-  const bfText = BF_I18N[lang];
-  const bfVariant = bf ? bfText.products[bf.id].variant : undefined;
   const priceText = useLocalePrice(Number(product.price) || 0);
 
   const { translatedData, isTranslating } = useTranslation(product);
@@ -110,10 +103,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
 
 
 
-  // Black Friday (doar cât ține oferta): coperta cu oferta + pozele reale din pachet, în fața
-  // galeriei din Firestore. Hero-ul rămâne pe mainImage; după ofertă dispar automat.
-  const bfGallery = bf?.gallery ?? [];
-  const extraImages = Array.from(new Set([...bfGallery, ...(product.images || [])]))
+  const extraImages = Array.from(new Set(product.images || []))
     .filter(img => img !== product.mainImage);
 
   const productModels = product.specTable?.rows?.map(row => ({
@@ -225,47 +215,12 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                 <div className="lg:col-span-5 space-y-6 md:space-y-8">
                   <div className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] p-8 md:p-10 text-neutral-900 border border-neutral-100 shadow-xl overflow-hidden relative">
                     <div className="space-y-4 md:space-y-6 relative z-10">
-                      {bf?.priceMode === 'replace' ? (
-                        <div className="space-y-2">
-                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-900 text-white rounded-full text-[9px] md:text-[10px] font-extrabold uppercase tracking-widest">
-                            <span className="w-1.5 h-1.5 bg-accent-lime rounded-full" />
-                            {bfText.pageLabel}
-                          </span>
-                          <div className="flex items-baseline gap-3 flex-wrap">
-                            <span className="font-headline font-extrabold text-3xl md:text-5xl text-neutral-900 tracking-tighter">{formatEuro(bf.newPrice)}</span>
-                            <span className="font-headline font-bold text-lg md:text-xl text-neutral-400 line-through">{formatEuro(bf.oldPrice)}</span>
-                            <span className="text-neutral-500 font-body text-sm">{bfText.vat}</span>
-                          </div>
-                          <p className="text-neutral-500 text-[11px] md:text-xs font-medium">{bfText.pageValidUntil.replace('{date}', formatBfEndDate(lang))}</p>
+                      <div className="space-y-1">
+                        <span className="text-[9px] md:text-[10px] font-extrabold text-neutral-400 uppercase tracking-widest">{t[lang].catalogPrice}</span>
+                        <div className="font-headline font-extrabold text-3xl md:text-5xl text-neutral-900 tracking-tighter">
+                          {product.priceOnRequest ? t[lang].priceOnRequest : `${priceText} EUR`}
                         </div>
-                      ) : (
-                        <div className="space-y-1">
-                          <span className="text-[9px] md:text-[10px] font-extrabold text-neutral-400 uppercase tracking-widest">{t[lang].catalogPrice}</span>
-                          <div className="font-headline font-extrabold text-3xl md:text-5xl text-neutral-900 tracking-tighter">
-                            {product.priceOnRequest ? t[lang].priceOnRequest : `${priceText} EUR`}
-                          </div>
-                        </div>
-                      )}
-
-                      {bf?.priceMode === 'variant' && bfVariant && (
-                        <div className="rounded-xl md:rounded-2xl border border-neutral-200 bg-neutral-50 p-4 md:p-5 space-y-2">
-                          <div className="flex items-center justify-between gap-3 flex-wrap">
-                            <span className="text-[9px] md:text-[10px] font-extrabold text-neutral-500 uppercase tracking-widest">{bfVariant?.title}</span>
-                            <span className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-900 text-white rounded-full text-[9px] md:text-[10px] font-extrabold uppercase tracking-widest">
-                              <span className="w-1.5 h-1.5 bg-accent-lime rounded-full" />
-                              {bfText.pageLabel}
-                            </span>
-                          </div>
-                          <div className="font-headline font-bold text-sm md:text-base text-neutral-900">{bfVariant?.name}</div>
-                          <div className="flex items-baseline gap-3 flex-wrap">
-                            <span className="font-headline font-extrabold text-2xl md:text-4xl text-neutral-900 tracking-tighter">{formatEuro(bf.newPrice)}</span>
-                            <span className="font-headline font-bold text-base md:text-lg text-neutral-400 line-through">{formatEuro(bf.oldPrice)}</span>
-                            <span className="text-neutral-500 font-body text-sm">{bfText.vat}</span>
-                          </div>
-                          <p className="text-neutral-500 text-[11px] md:text-xs font-medium leading-relaxed">{bfVariant?.note}</p>
-                          <p className="text-neutral-500 text-[11px] md:text-xs font-medium">{bfText.pageValidUntil.replace('{date}', formatBfEndDate(lang))}</p>
-                        </div>
-                      )}
+                      </div>
 
                       <div className="flex items-center gap-3 p-3 md:p-4 bg-neutral-50 rounded-xl md:rounded-2xl border border-neutral-100">
                         <div className="w-2 h-2 md:w-2.5 md:h-2.5 bg-accent-lime rounded-full animate-pulse shadow-[0_0_10px_rgba(122,194,74,0.5)]" />
@@ -486,7 +441,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                             onClick={() => setSelectedGalleryImage(img)}
                             className="relative aspect-[4/3] rounded-xl md:rounded-2xl overflow-hidden border border-neutral-100 cursor-pointer group"
                           >
-                            <Image src={img} alt={`${product.name} - Gallery ${index}`} fill className={cn('transition-transform duration-500 group-hover:scale-110', img === bf?.listCover ? 'object-cover object-bottom' : 'object-cover')} sizes="(max-width: 768px) 85vw, 45vw" />
+                            <Image src={img} alt={`${product.name} - Gallery ${index}`} fill className={'object-cover transition-transform duration-500 group-hover:scale-110'} sizes="(max-width: 768px) 85vw, 45vw" />
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
                                <ImageIcon className="text-white opacity-0 group-hover:opacity-100 transition-opacity" size={24} />
                             </div>
