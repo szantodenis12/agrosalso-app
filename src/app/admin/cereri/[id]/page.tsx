@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { useFirestore, useAuth, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, getDoc, updateDoc, serverTimestamp, deleteDoc, collection, query, where, orderBy } from 'firebase/firestore';
 import { Inquiry, Product } from '@/types';
 import { useRouter, useParams } from 'next/navigation';
@@ -22,6 +22,7 @@ export default function InquiryConsolePage() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
   const db = useFirestore();
+  const auth = useAuth();
   
   const [inquiry, setInquiry] = useState<Inquiry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,7 +67,10 @@ export default function InquiryConsolePage() {
     try {
       const response = await fetch('/api/trimite-raspuns', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
+        },
         body: JSON.stringify({
           inquiryId: inquiry.id,
           customerName: inquiry.name,

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { requireAdmin } from '@/lib/server/require-admin';
 
 const DEEPL_LANG_MAP: Record<string, string> = {
   en: 'EN-US',
@@ -16,6 +17,9 @@ const TranslationRequestSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const validation = TranslationRequestSchema.safeParse(body);

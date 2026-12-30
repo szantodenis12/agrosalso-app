@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useAuth, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Product } from '@/types';
 import { format } from 'date-fns';
@@ -33,6 +33,7 @@ const titlePaste = (e: React.ClipboardEvent<HTMLElement>) => {
 export default function NewStandaloneOfferPage() {
   const router = useRouter();
   const db = useFirestore();
+  const auth = useAuth();
   const offerRef = useRef<HTMLDivElement>(null);
 
   // Data fetching
@@ -167,7 +168,10 @@ export default function NewStandaloneOfferPage() {
 
       const response = await fetch('/api/trimite-oferta', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
+        },
         body: JSON.stringify({
           inquiryId: newInquiryRef.id,
           offerId: offerNumber,

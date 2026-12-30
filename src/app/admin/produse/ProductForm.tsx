@@ -1,7 +1,7 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useStorage } from '@/firebase';
+import { useFirestore, useAuth, useStorage } from '@/firebase';
 import { addProduct, updateProduct } from '@/lib/firestore/products';
 import { uploadImage } from '@/lib/firebase/storage';
 import { Product, ProductCategory, ProductTranslation, SpecTable, SpecTableRow } from '@/types';
@@ -25,6 +25,7 @@ interface Props {
 export default function ProductForm({ initialData, mode }: Props) {
   const router = useRouter();
   const db = useFirestore();
+  const auth = useAuth();
   const storage = useStorage();
   
   const mainImageInputRef = useRef<HTMLInputElement>(null);
@@ -131,7 +132,10 @@ export default function ProductForm({ initialData, mode }: Props) {
       for (const lang of targetLangs) {
         const response = await fetch('/api/translate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
+          },
           body: JSON.stringify({ text: textsToTranslate, target_lang: lang }),
         });
         const result = await response.json();

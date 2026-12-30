@@ -10,10 +10,12 @@ import { t } from '@/lib/translations';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
+import { useBotTrap } from '@/components/forms/useBotTrap';
 
 export function ContactSection() {
   const { lang } = useLanguage();
   const db = useFirestore();
+  const { isBot, honeypotField } = useBotTrap();
   
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -37,13 +39,16 @@ export function ContactSection() {
 
     setLoading(true);
     try {
-      await addDoc(collection(db, 'inquiries'), {
-        ...formData,
-        productId: 'general',
-        productName: formData.subject || (lang === 'ro' ? 'Mesaj General' : 'General Message'),
-        status: 'new',
-        createdAt: serverTimestamp(),
-      });
+      // Bots get the same success message, but nothing is written.
+      if (!isBot([formData.name, formData.subject, formData.message])) {
+        await addDoc(collection(db, 'inquiries'), {
+          ...formData,
+          productId: 'general',
+          productName: formData.subject || (lang === 'ro' ? 'Mesaj General' : 'General Message'),
+          status: 'new',
+          createdAt: serverTimestamp(),
+        });
+      }
 
       toast({
         title: lang === 'ro' ? "Mesaj trimis!" : "Message sent!",
@@ -103,6 +108,7 @@ export function ContactSection() {
                   <Input 
                     required
                     value={formData.name}
+                    maxLength={100}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     placeholder={t[lang].fullName} 
                     className="bg-neutral-50 border-none h-12 rounded-xl px-4 focus-visible:ring-accent-lime" 
@@ -114,6 +120,7 @@ export function ContactSection() {
                     required
                     type="email"
                     value={formData.email}
+                    maxLength={200}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
                     placeholder={t[lang].email} 
                     className="bg-neutral-50 border-none h-12 rounded-xl px-4 focus-visible:ring-accent-lime" 
@@ -125,6 +132,7 @@ export function ContactSection() {
                   <label className="text-xs font-bold text-neutral-900 ml-1 uppercase tracking-wider opacity-60">{t[lang].subject}</label>
                   <Input 
                     value={formData.subject}
+                    maxLength={200}
                     onChange={(e) => setFormData({...formData, subject: e.target.value})}
                     placeholder={t[lang].subject} 
                     className="bg-neutral-50 border-none h-12 rounded-xl px-4 focus-visible:ring-accent-lime" 
@@ -134,6 +142,7 @@ export function ContactSection() {
                   <label className="text-xs font-bold text-neutral-900 ml-1 uppercase tracking-wider opacity-60">{t[lang].phone}</label>
                   <Input 
                     value={formData.phone}
+                    maxLength={30}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
                     placeholder={t[lang].phone} 
                     className="bg-neutral-50 border-none h-12 rounded-xl px-4 focus-visible:ring-accent-lime" 
@@ -145,6 +154,7 @@ export function ContactSection() {
                 <Textarea 
                   required
                   value={formData.message}
+                  maxLength={5000}
                   onChange={(e) => setFormData({...formData, message: e.target.value})}
                   placeholder={t[lang].message} 
                   className="bg-neutral-50 border-none min-h-[120px] rounded-xl p-4 focus-visible:ring-accent-lime" 
@@ -161,6 +171,7 @@ export function ContactSection() {
                   {loading ? <Loader2 className="animate-spin text-black" size={20} /> : <ArrowUpRight size={20} className="text-black" />}
                 </div>
               </Button>
+              {honeypotField}
             </form>
           </motion.div>
         </div>

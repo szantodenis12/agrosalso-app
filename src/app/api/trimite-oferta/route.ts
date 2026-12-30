@@ -2,6 +2,16 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { z } from 'zod';
+import { requireAdmin } from '@/lib/server/require-admin';
+import { escapeHtml, stripCrLf } from '@/lib/server/email-sanitize';
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+const isPdfBase64 = (v: string) => {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(v)) return false;
+  const bytes = Buffer.from(v, 'base64');
+  return bytes.length <= MAX_PDF_BYTES && bytes.subarray(0, 4).toString('latin1') === '%PDF';
+};
 
 const OfferRequestSchema = z.object({
   inquiryId: z.string(),
@@ -9,14 +19,17 @@ const OfferRequestSchema = z.object({
   customerName: z.string(),
   customerEmail: z.string().email(),
   productName: z.string(),
-  pdfBase64: z.string(), // Primim fiÈ™ierul codificat base64 de pe client
+  // Fișierul codificat base64 de pe client; acceptăm doar PDF de maximum 10 MB.
+  pdfBase64: z
+    .string()
+    .max(Math.ceil(MAX_PDF_BYTES / 3) * 4)
+    .refine(isPdfBase64),
 });
 
-const escapeHtml = (v: string) =>
-  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const stripCrLf = (v: string) => v.replace(/[\r\n]+/g, ' ').trim();
-
 export async function POST(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const apiKey = process.env.RESEND_API_KEY;
 
@@ -59,6 +72,7 @@ export async function POST(request: Request) {
         {
           filename: `Oferta-AgroSalso-${offerId.replace(/[^\w.-]+/g, '_')}.pdf`,
           content: pdfBase64,
+          contentType: 'application/pdf',
         },
       ],
     });

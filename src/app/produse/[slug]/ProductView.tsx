@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from '@/hooks/use-toast';
+import { useBotTrap } from '@/components/forms/useBotTrap';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 import { Badge } from '@/components/ui/badge';
@@ -58,6 +59,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [selectedGalleryImage, setSelectedGalleryImage] = useState<string | null>(null);
   const db = useFirestore();
+  const { isBot, honeypotField } = useBotTrap();
   const { lang } = useLanguage();
   const priceText = useLocalePrice(Number(product.price) || 0);
 
@@ -81,13 +83,16 @@ export default function ProductView({ product, relatedProducts = [] }: { product
     if (!product || !termsAccepted) return;
     setSubmitting(true);
     try {
-      await addDoc(collection(db, 'inquiries'), {
-        ...inquiry,
-        productId: product.id,
-        productName: product.name,
-        status: 'new',
-        createdAt: serverTimestamp(),
-      });
+      // Bots get the same success message, but nothing is written.
+      if (!isBot([inquiry.name, inquiry.message])) {
+        await addDoc(collection(db, 'inquiries'), {
+          ...inquiry,
+          productId: product.id,
+          productName: product.name,
+          status: 'new',
+          createdAt: serverTimestamp(),
+        });
+      }
       toast({
         title: lang === 'ro' ? "Cerere trimisă!" : "Request sent!",
         description: lang === 'ro' ? "Vă vom contacta în cel mai scurt timp posibil." : "We will contact you as soon as possible.",
@@ -243,6 +248,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                         <Input 
                           placeholder={t[lang].fullName} 
                           value={inquiry.name}
+                          maxLength={100}
                           onChange={(e) => setInquiry({...inquiry, name: e.target.value})}
                           required
                           className="h-12 md:h-14 bg-neutral-50 border-neutral-100 rounded-xl md:rounded-2xl focus:ring-accent-lime text-sm"
@@ -252,6 +258,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                             type="email" 
                             placeholder={t[lang].email} 
                             value={inquiry.email}
+                            maxLength={200}
                             onChange={(e) => setInquiry({...inquiry, email: e.target.value})}
                             required
                             className="h-12 md:h-14 bg-neutral-50 border-neutral-100 rounded-xl md:rounded-2xl focus:ring-accent-lime text-sm"
@@ -260,6 +267,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                             type="tel" 
                             placeholder={t[lang].phone} 
                             value={inquiry.phone}
+                            maxLength={30}
                             onChange={(e) => setInquiry({...inquiry, phone: e.target.value})}
                             required
                             className="h-12 md:h-14 bg-neutral-50 border-neutral-100 rounded-xl md:rounded-2xl focus:ring-accent-lime text-sm"
@@ -302,6 +310,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                         <Textarea 
                           placeholder={t[lang].message} 
                           value={inquiry.message}
+                          maxLength={5000}
                           onChange={(e) => setInquiry({...inquiry, message: e.target.value})}
                           required
                           className="min-h-[100px] md:min-h-[120px] bg-neutral-50 border-neutral-100 rounded-xl md:rounded-2xl focus:ring-accent-lime text-sm"
@@ -332,6 +341,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                             <Send size={18} className="text-black md:w-5 md:h-5" />
                           </div>
                         </Button>
+                        {honeypotField}
                       </form>
                     </div>
                   </div>
@@ -465,6 +475,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                     <Input 
                       placeholder={t[lang].fullName} 
                       value={inquiry.name}
+                      maxLength={100}
                       onChange={(e) => setInquiry({...inquiry, name: e.target.value})}
                       required
                       className="h-12 bg-neutral-50 border-neutral-100 rounded-xl focus:ring-accent-lime text-sm"
@@ -474,6 +485,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                         type="email" 
                         placeholder={t[lang].email} 
                         value={inquiry.email}
+                        maxLength={200}
                         onChange={(e) => setInquiry({...inquiry, email: e.target.value})}
                         required
                         className="h-12 bg-neutral-50 border-neutral-100 rounded-xl focus:ring-accent-lime text-sm"
@@ -482,6 +494,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                         type="tel" 
                         placeholder={t[lang].phone} 
                         value={inquiry.phone}
+                        maxLength={30}
                         onChange={(e) => setInquiry({...inquiry, phone: e.target.value})}
                         required
                         className="h-12 bg-neutral-50 border-neutral-100 rounded-xl focus:ring-accent-lime text-sm"
@@ -524,6 +537,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                     <Textarea 
                       placeholder={t[lang].message} 
                       value={inquiry.message}
+                      maxLength={5000}
                       onChange={(e) => setInquiry({...inquiry, message: e.target.value})}
                       required
                       className="min-h-[100px] bg-neutral-50 border-neutral-100 rounded-xl focus:ring-accent-lime text-sm"
@@ -554,6 +568,7 @@ export default function ProductView({ product, relatedProducts = [] }: { product
                         <Send size={18} className="text-black" />
                       </div>
                     </Button>
+                    {honeypotField}
                   </form>
                 </div>
               </div>

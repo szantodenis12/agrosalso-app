@@ -6,8 +6,35 @@ service cloud.firestore {
      * AGROSALSO SECURITY RULES - HARDENED V4 (Extended for Documents)
      */
 
+    // Keep the list in sync with storage.rules and src/lib/server/require-admin.ts
     function isAdmin() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.email in ['contact@agrosalso.ro', 'admin@agrosalso.ro'];
+    }
+
+    function isShortString(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // Exactly what the two public forms send (ContactSection and ProductView)
+    function isValidPublicInquiry() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'name', 'email', 'phone', 'subject', 'message', 'selectedModel', 'tavalug',
+          'productId', 'productName', 'status', 'createdAt'
+        ])
+        && data.keys().hasAll(['name', 'email', 'message', 'productId', 'productName', 'status', 'createdAt'])
+        && data.status == 'new'
+        && data.createdAt == request.time
+        && isShortString(data.name, 100)
+        && isShortString(data.email, 200)
+        && isShortString(data.message, 5000)
+        && isShortString(data.get('phone', ''), 30)
+        && isShortString(data.get('subject', ''), 200)
+        && isShortString(data.productId, 200)
+        && isShortString(data.productName, 300)
+        && isShortString(data.get('selectedModel', ''), 300)
+        && isShortString(data.get('tavalug', ''), 200);
     }
 
     // Catalogul de produse și resursele auxiliare sunt publice pentru citire
@@ -40,9 +67,10 @@ service cloud.firestore {
                    && request.resource.data.visitCount > resource.data.visitCount;
     }
 
-    // Lead-urile sunt strict private. Crearea este permisă oricui.
+    // Lead-urile sunt strict private. Public: doar creare, cu câmpurile din formulare.
+    // Admin: inclusiv ofertele create manual (source: 'manual').
     match /inquiries/{inquiryId} {
-      allow create: if true;
+      allow create: if isAdmin() || isValidPublicInquiry();
       allow read, update, delete: if isAdmin();
     }
 

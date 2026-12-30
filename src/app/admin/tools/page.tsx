@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useAuth, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, doc, updateDoc } from 'firebase/firestore';
 import { Product, ProductTranslation } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { LANGUAGES } from '@/context/LanguageContext';
 
 export default function TranslationToolsPage() {
   const db = useFirestore();
+  const auth = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState<Record<string, string>>({});
   const [logs, setLogs] = useState<string[]>([]);
@@ -57,7 +58,10 @@ export default function TranslationToolsPage() {
 
             const response = await fetch('/api/translate', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
+              },
               body: JSON.stringify({ 
                 text: textsToTranslate, 
                 target_lang: lang 

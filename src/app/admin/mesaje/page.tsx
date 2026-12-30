@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useAuth, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { Inquiry } from '@/types';
 import { format } from 'date-fns';
@@ -22,6 +22,7 @@ import { toast } from '@/hooks/use-toast';
 
 export default function AdminContactMessagesPage() {
   const db = useFirestore();
+  const auth = useAuth();
   const [selectedMessage, setSelectedMessage] = useState<Inquiry | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
@@ -52,7 +53,10 @@ export default function AdminContactMessagesPage() {
     try {
       const response = await fetch('/api/trimite-raspuns', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
+        },
         body: JSON.stringify({
           inquiryId: selectedMessage.id,
           customerName: selectedMessage.name,

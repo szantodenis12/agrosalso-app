@@ -1,6 +1,6 @@
 'use client';
 import { use, useEffect, useState, useMemo, useRef } from 'react';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useAuth } from '@/firebase';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Inquiry, Product } from '@/types';
 import { format } from 'date-fns';
@@ -26,6 +26,7 @@ export default function GenerateOfferPage({ params }: { params: Promise<{ inquir
   const { inquiryId } = use(params);
   const router = useRouter();
   const db = useFirestore();
+  const auth = useAuth();
   const offerRef = useRef<HTMLDivElement>(null);
 
   const [inquiry, setInquiry] = useState<Inquiry | null>(null);
@@ -159,7 +160,10 @@ export default function GenerateOfferPage({ params }: { params: Promise<{ inquir
 
       const response = await fetch('/api/trimite-oferta', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await auth.currentUser?.getIdToken()}`,
+        },
         body: JSON.stringify({
           inquiryId,
           offerId: offerNumber,
