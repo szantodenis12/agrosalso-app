@@ -10,12 +10,10 @@ const JWKS = createRemoteJWKSet(
   new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
 );
 
-async function isAdminRequest(request: Request): Promise<boolean> {
-  const match = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '');
-  if (!match) return false;
-
+/** True only for a valid Firebase ID token of an allowlisted admin. */
+export async function isAdminToken(token: string): Promise<boolean> {
   try {
-    const { payload } = await jwtVerify(match[1], JWKS, {
+    const { payload } = await jwtVerify(token, JWKS, {
       issuer: `https://securetoken.google.com/${firebaseConfig.projectId}`,
       audience: firebaseConfig.projectId,
       algorithms: ['RS256'],
@@ -28,6 +26,11 @@ async function isAdminRequest(request: Request): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function isAdminRequest(request: Request): Promise<boolean> {
+  const match = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '');
+  return !!match && isAdminToken(match[1]);
 }
 
 /** Returns a 401 response unless the request carries an admin's Firebase ID token. */

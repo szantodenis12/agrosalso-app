@@ -196,7 +196,7 @@ export default function ProductForm({ initialData, mode }: Props) {
         productName: form.name,
         brandName: form.brand,
         categoryName: form.category,
-      });
+      }, (await auth.currentUser?.getIdToken()) ?? '');
       set('shortDescription', response.shortDescription);
       set('detailedDescription', response.detailedDescription);
       set('whyBrand', response.whyBrand.join('\n'));

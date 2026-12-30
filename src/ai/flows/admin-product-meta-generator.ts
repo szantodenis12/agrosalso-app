@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A Genkit flow to automatically generate SEO-optimized meta titles and descriptions for product pages.
  *

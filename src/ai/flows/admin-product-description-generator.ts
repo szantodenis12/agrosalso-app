@@ -9,6 +9,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import {isAdminToken} from '@/lib/server/require-admin';
 
 const AdminProductDescriptionGeneratorInputSchema = z.object({
   productName: z.string().describe('The name of the product.'),
@@ -46,8 +47,11 @@ export type AdminProductDescriptionGeneratorOutput = z.infer<
 >;
 
 export async function adminProductDescriptionGenerator(
-  input: AdminProductDescriptionGeneratorInput
+  input: AdminProductDescriptionGeneratorInput,
+  idToken: string
 ): Promise<AdminProductDescriptionGeneratorOutput> {
+  // Server actions are public POST endpoints: verify before spending Gemini quota.
+  if (!(await isAdminToken(idToken))) throw new Error('Neautorizat');
   return adminProductDescriptionGeneratorFlow(input);
 }
 
